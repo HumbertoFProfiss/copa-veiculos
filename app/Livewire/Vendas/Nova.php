@@ -18,9 +18,9 @@ class Nova extends Component
 
     public ?int $vendedor_id = null;
 
-    public ?float $preco_venda = null;
+    public string|float|null $preco_venda = null;
 
-    public float $desconto = 0;
+    public string|float $desconto = 0;
 
     public string $data_venda = '';
 
@@ -49,14 +49,14 @@ class Nova extends Component
 
     public ?int $troca_km = null;
 
-    public ?float $troca_valor_avaliado = null;
+    public string|float|null $troca_valor_avaliado = null;
 
     /** Lucro que a loja ganha com a comissao do banco/financeira ou da operadora de cartao nessa venda. */
-    public float $lucro_financeiro = 0;
+    public string|float $lucro_financeiro = 0;
 
     public ?string $instituicao_financeira = null;
 
-    public float $impostos = 0;
+    public string|float $impostos = 0;
 
     /**
      * Preco anunciado do veiculo selecionado - guardado a parte do
@@ -94,10 +94,39 @@ class Nova extends Component
     public function updatedPrecoVenda($valor): void
     {
         if ($this->precoAnunciado !== null) {
-            $this->desconto = max(0, round($this->precoAnunciado - (float) $valor, 2));
+            $this->desconto = max(0, round($this->precoAnunciado - ($this->parseValorBr($valor) ?? 0), 2));
         }
 
         $this->sincronizarPagamentoUnico();
+    }
+
+    /**
+     * Usuarios digitam valor em reais de formas diferentes: "50000" (so
+     * digitos), "50.000" (ponto como separador de milhar, do jeito que se
+     * escreve em portugues) ou "50.000,00" (com centavos). Um (float) cast
+     * direto interpreta "50.000" como 50,0 - esse helper trata o ponto como
+     * milhar sempre que nao vier seguido de 1-2 digitos (decimal) nem vier
+     * acompanhado de virgula.
+     */
+    private function parseValorBr(string|float|int|null $valor): ?float
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        if (is_float($valor) || is_int($valor)) {
+            return (float) $valor;
+        }
+
+        $valor = trim($valor);
+
+        if (str_contains($valor, ',')) {
+            $valor = str_replace(',', '.', str_replace('.', '', $valor));
+        } elseif (preg_match('/\.\d{3}$/', $valor)) {
+            $valor = str_replace('.', '', $valor);
+        }
+
+        return is_numeric($valor) ? (float) $valor : null;
     }
 
     public function updatedDesconto(): void
@@ -136,12 +165,12 @@ class Nova extends Component
 
     public function totalPagamentos(): float
     {
-        return round(collect($this->pagamentos)->sum(fn ($p) => (float) ($p['valor'] ?? 0)), 2);
+        return round(collect($this->pagamentos)->sum(fn ($p) => $this->parseValorBr($p['valor'] ?? null) ?? 0), 2);
     }
 
     public function totalVenda(): float
     {
-        return round((float) $this->preco_venda - (float) $this->desconto, 2);
+        return round(($this->parseValorBr($this->preco_venda) ?? 0) - ($this->parseValorBr($this->desconto) ?? 0), 2);
     }
 
     public function temPagamentoTroca(): bool
@@ -181,6 +210,15 @@ class Nova extends Component
     public function salvar()
     {
         $this->authorize('vendas.criar');
+
+        $this->preco_venda = $this->parseValorBr($this->preco_venda);
+        $this->desconto = $this->parseValorBr($this->desconto) ?? 0;
+        $this->troca_valor_avaliado = $this->parseValorBr($this->troca_valor_avaliado);
+        $this->lucro_financeiro = $this->parseValorBr($this->lucro_financeiro) ?? 0;
+        $this->impostos = $this->parseValorBr($this->impostos) ?? 0;
+        foreach ($this->pagamentos as $indice => $pagamento) {
+            $this->pagamentos[$indice]['valor'] = $this->parseValorBr($pagamento['valor'] ?? null);
+        }
 
         $dados = $this->validate();
 

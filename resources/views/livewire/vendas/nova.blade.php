@@ -36,12 +36,12 @@
         <div class="grid grid-cols-2 gap-4">
             <div>
                 <label class="block text-xs font-medium text-text-secondary mb-1">Valor de venda *</label>
-                <input type="number" step="0.01" wire:model.live.debounce.500ms="preco_venda" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                <input type="text" inputmode="decimal" placeholder="Ex: 50.000 ou 50000" wire:model.live.debounce.500ms="preco_venda" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 @error('preco_venda') <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="block text-xs font-medium text-text-secondary mb-1">Desconto</label>
-                <input type="number" step="0.01" wire:model="desconto" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                <input type="text" inputmode="decimal" wire:model="desconto" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 @if ($precoAnunciado)
                     <p class="text-xs text-text-secondary mt-1">Calculado automaticamente (anunciado R$ {{ number_format($precoAnunciado, 2, ',', '.') }} − valor de venda) — pode ajustar se precisar.</p>
                 @endif
@@ -59,6 +59,7 @@
                 <p class="text-xs font-medium text-text-primary">Formas de pagamento *</p>
                 <button type="button" wire:click="adicionarPagamento" class="text-xs font-medium text-primary hover:text-primary-light">+ Adicionar forma</button>
             </div>
+            <p class="text-xs text-text-secondary -mt-1">Pode digitar só os números (50000) ou com ponto de milhar (50.000) — use vírgula apenas pra centavos (50.000,50).</p>
 
             @foreach ($pagamentos as $indice => $pagamento)
                 <div class="flex items-start gap-2">
@@ -71,7 +72,7 @@
                         @error("pagamentos.{$indice}.forma") <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="w-36">
-                        <input type="number" step="0.01" placeholder="Valor (R$)" wire:model="pagamentos.{{ $indice }}.valor" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                        <input type="text" inputmode="decimal" placeholder="Valor (R$)" wire:model="pagamentos.{{ $indice }}.valor" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                         @error("pagamentos.{$indice}.valor") <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex-1">
@@ -122,7 +123,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Valor de volta (avaliação) *</label>
-                    <input type="number" step="0.01" wire:model="troca_valor_avaliado" class="w-full max-w-[220px] rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model="troca_valor_avaliado" class="w-full max-w-[220px] rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                     @error('troca_valor_avaliado') <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
@@ -134,7 +135,7 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Lucro financiamento / cartão (R$)</label>
-                    <input type="number" step="0.01" wire:model="lucro_financeiro" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model="lucro_financeiro" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                     @error('lucro_financeiro') <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
@@ -144,7 +145,7 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-text-secondary mb-1">Impostos (R$)</label>
-                <input type="number" step="0.01" wire:model="impostos" class="w-full max-w-[220px] rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                <input type="text" inputmode="decimal" wire:model="impostos" class="w-full max-w-[220px] rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 @error('impostos') <p class="text-xs text-error mt-1">{{ $message }}</p> @enderror
             </div>
         </div>
