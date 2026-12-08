@@ -10,6 +10,9 @@
 
         @can('vendas.criar')
             @if ($venda->status === 'pendente')
+                <a href="{{ route('admin.vendas.editar', $venda) }}" class="px-3 py-1.5 rounded-control border border-border text-text-secondary text-xs font-medium hover:bg-surface">
+                    Editar venda
+                </a>
                 <button wire:click="confirmarVenda" wire:confirm="Confirmar essa venda? O veículo vai ficar marcado como vendido e anúncios ativos serão despublicados."
                         type="button" class="px-3 py-1.5 rounded-control bg-success text-white text-xs font-medium hover:opacity-90">
                     Confirmar venda

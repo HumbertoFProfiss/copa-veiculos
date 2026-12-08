@@ -75,6 +75,7 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
             Route::get('/vendas', Vendas\Index::class)->name('vendas.index');
             Route::get('/vendas/nova', Vendas\Nova::class)->name('vendas.nova');
             Route::get('/vendas/{venda}', Vendas\Show::class)->name('vendas.show');
+            Route::get('/vendas/{venda}/editar', Vendas\Editar::class)->name('vendas.editar');
             Route::get('/notas-fiscais/{notaFiscal}/pdf', NotaFiscalPdfController::class)->name('notas-fiscais.pdf');
             Route::get('/renave/{renaveTransferencia}/pdf', RenaveTransferenciaPdfController::class)->name('renave.pdf');
             Route::get('/garantias', Garantias\Index::class)->name('garantias.index');

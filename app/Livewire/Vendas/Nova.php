@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Vendas;
 
+use App\Livewire\Concerns\ParseValorBr;
 use App\Models\Cliente;
 use App\Models\User;
 use App\Models\Veiculo;
@@ -12,15 +13,23 @@ use Livewire\Component;
 
 class Nova extends Component
 {
+    use ParseValorBr;
+
     public ?int $veiculo_id = null;
 
     public ?int $cliente_id = null;
 
     public ?int $vendedor_id = null;
 
-    public string|float|null $preco_venda = null;
+    /**
+     * Sem tipo de proposito: se declarado como float (ou ate union
+     * string|float), o Livewire coage o valor digitado pra float antes do
+     * parseValorBr() rodar, revertendo o bug que esse parser existe pra
+     * evitar (ver ParseValorBr). Sem tipo, o texto digitado chega intacto.
+     */
+    public $preco_venda = null;
 
-    public string|float $desconto = 0;
+    public $desconto = 0;
 
     public string $data_venda = '';
 
@@ -49,14 +58,14 @@ class Nova extends Component
 
     public ?int $troca_km = null;
 
-    public string|float|null $troca_valor_avaliado = null;
+    public $troca_valor_avaliado = null;
 
     /** Lucro que a loja ganha com a comissao do banco/financeira ou da operadora de cartao nessa venda. */
-    public string|float $lucro_financeiro = 0;
+    public $lucro_financeiro = 0;
 
     public ?string $instituicao_financeira = null;
 
-    public string|float $impostos = 0;
+    public $impostos = 0;
 
     /**
      * Preco anunciado do veiculo selecionado - guardado a parte do
@@ -98,35 +107,6 @@ class Nova extends Component
         }
 
         $this->sincronizarPagamentoUnico();
-    }
-
-    /**
-     * Usuarios digitam valor em reais de formas diferentes: "50000" (so
-     * digitos), "50.000" (ponto como separador de milhar, do jeito que se
-     * escreve em portugues) ou "50.000,00" (com centavos). Um (float) cast
-     * direto interpreta "50.000" como 50,0 - esse helper trata o ponto como
-     * milhar sempre que nao vier seguido de 1-2 digitos (decimal) nem vier
-     * acompanhado de virgula.
-     */
-    private function parseValorBr(string|float|int|null $valor): ?float
-    {
-        if ($valor === null || $valor === '') {
-            return null;
-        }
-
-        if (is_float($valor) || is_int($valor)) {
-            return (float) $valor;
-        }
-
-        $valor = trim($valor);
-
-        if (str_contains($valor, ',')) {
-            $valor = str_replace(',', '.', str_replace('.', '', $valor));
-        } elseif (preg_match('/\.\d{3}$/', $valor)) {
-            $valor = str_replace('.', '', $valor);
-        }
-
-        return is_numeric($valor) ? (float) $valor : null;
     }
 
     public function updatedDesconto(): void
