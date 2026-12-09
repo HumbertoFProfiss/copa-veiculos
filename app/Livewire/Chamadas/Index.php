@@ -72,10 +72,21 @@ class Index extends Component
         $this->authorize('leads.editar');
         $chamada = ChamadaProposta::findOrFail($id);
         $this->editandoId = $chamada->id;
-        $this->fill($chamada->only([
-            'cliente_id', 'veiculo_id', 'veiculo_procurado', 'tipo', 'intencao', 'resultado', 'observacoes', 'meio_divulgacao',
-        ]));
+
+        // veiculo_procurado, observacoes e meio_divulgacao sao nullable no
+        // banco - um fill() direto quebra quando o valor e NULL, porque as
+        // propriedades aqui sao string, nao ?string (ver mesmo bug corrigido
+        // em Clientes\Index::editar()).
+        $this->cliente_id = $chamada->cliente_id;
+        $this->veiculo_id = $chamada->veiculo_id;
+        $this->veiculo_procurado = $chamada->veiculo_procurado ?? '';
+        $this->tipo = $chamada->tipo;
+        $this->intencao = $chamada->intencao;
+        $this->resultado = $chamada->resultado;
+        $this->observacoes = $chamada->observacoes ?? '';
+        $this->meio_divulgacao = $chamada->meio_divulgacao ?? '';
         $this->data_nascimento = $chamada->data_nascimento?->format('Y-m-d') ?? '';
+
         $this->mostrarForm = true;
     }
 

@@ -71,8 +71,23 @@ class Index extends Component
         $cliente = Cliente::findOrFail($id);
         $this->editandoId = $cliente->id;
         $this->consultaCepErro = null;
-        $this->fill($cliente->only(['nome', 'cpf', 'email', 'telefone', 'whatsapp', 'cep', 'endereco', 'cidade', 'uf', 'meio_divulgacao']));
+
+        // Todos esses campos (exceto nome) sao nullable no banco - varios
+        // clientes antigos nao tem cpf/email/etc preenchido, e meio_divulgacao
+        // e novo (nenhum cliente tem ainda). Um fill() direto com o valor NULL
+        // do banco quebra porque as propriedades aqui sao string, nao ?string.
+        $this->nome = $cliente->nome ?? '';
+        $this->cpf = $cliente->cpf ?? '';
+        $this->email = $cliente->email ?? '';
+        $this->telefone = $cliente->telefone ?? '';
+        $this->whatsapp = $cliente->whatsapp ?? '';
+        $this->cep = $cliente->cep ?? '';
+        $this->endereco = $cliente->endereco ?? '';
+        $this->cidade = $cliente->cidade ?? '';
+        $this->uf = $cliente->uf ?? '';
+        $this->meio_divulgacao = $cliente->meio_divulgacao ?? '';
         $this->data_nascimento = $cliente->data_nascimento?->format('Y-m-d') ?? '';
+
         $this->mostrarForm = true;
     }
 
