@@ -214,7 +214,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-text-secondary mb-1">Valor mínimo do proprietário (R$)</label>
-                        <input type="number" step="0.01" min="0" wire:model.live="consignado_valor_minimo" placeholder="Ex: 18000"
+                        <input type="text" inputmode="decimal" wire:model.live="consignado_valor_minimo" placeholder="Ex: 18.000"
                                class="w-full rounded-control border-border bg-white text-ink text-sm focus:border-primary focus:ring-primary tabular-nums">
                         <p class="text-xs text-text-secondary mt-1">Quanto o dono do veículo quer receber no mínimo.</p>
                     </div>
@@ -226,12 +226,13 @@
                     <p class="sm:col-span-2 lg:col-span-3 text-xs text-text-secondary -mt-2">
                         Preencha um dos dois — normalmente só o valor mínimo; a comissão é calculada sozinha a partir do Valor de venda (na aba "Preços" abaixo).
                     </p>
-                    @if ($preco_venda && $consignado_comissao_valor)
+                    @if ($this->valorBr($preco_venda) && $this->valorBr($consignado_comissao_valor))
                         @php
+                            $precoVendaPreview = $this->valorBr($preco_venda);
                             $comissaoPreview = $consignado_comissao_tipo === 'percentual'
-                                ? round($preco_venda * ($consignado_comissao_valor / 100), 2)
-                                : (float) $consignado_comissao_valor;
-                            $repassePreview = round($preco_venda - $comissaoPreview, 2);
+                                ? round($precoVendaPreview * ($this->valorBr($consignado_comissao_valor) / 100), 2)
+                                : $this->valorBr($consignado_comissao_valor);
+                            $repassePreview = round($precoVendaPreview - $comissaoPreview, 2);
                         @endphp
                         <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2 text-sm text-text-secondary">
                             <x-heroicon-o-banknotes class="w-4 h-4 shrink-0 text-primary" />
@@ -255,24 +256,24 @@
                 @unless ($tipo_propriedade === 'consignado')
                     <div>
                         <label class="block text-xs font-medium text-text-secondary mb-1">Valor de compra</label>
-                        <input type="number" step="0.01" wire:model.live.debounce.400ms="preco_compra" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                        <input type="text" inputmode="decimal" placeholder="Ex: 60.000" wire:model.live.debounce.400ms="preco_compra" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                     </div>
                 @endunless
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Tabela FIPE</label>
-                    <input type="number" step="0.01" wire:model.live.debounce.400ms="preco_tabela_fipe" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model.live.debounce.400ms="preco_tabela_fipe" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Valor de anúncio</label>
-                    <input type="number" step="0.01" wire:model="preco_anuncio" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model="preco_anuncio" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Valor de venda</label>
-                    <input type="number" step="0.01" wire:model.live.debounce.400ms="preco_venda" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" placeholder="Ex: 65.800" wire:model.live.debounce.400ms="preco_venda" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Valor mínimo</label>
-                    <input type="number" step="0.01" wire:model="preco_minimo" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model="preco_minimo" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 </div>
                 @if ($veiculo && $veiculo->margem() !== null)
                     <div>
@@ -285,16 +286,21 @@
                 @endif
             </div>
 
-            @if ($preco_tabela_fipe && ($preco_compra || $preco_venda))
+            @php
+                $precoTabelaFipeNum = $this->valorBr($preco_tabela_fipe);
+                $precoCompraNum = $this->valorBr($preco_compra);
+                $precoVendaNumFipe = $this->valorBr($preco_venda);
+            @endphp
+            @if ($precoTabelaFipeNum && ($precoCompraNum || $precoVendaNumFipe))
                 <div class="mt-4 p-4 rounded-control bg-surface border border-border">
                     <p class="text-xs font-medium text-text-secondary uppercase tracking-wide mb-3">Comparação com a Tabela FIPE</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <div class="text-xs text-text-secondary mb-0.5">Tabela FIPE</div>
-                            <div class="text-sm font-semibold text-text-primary tabular-nums">R$ {{ number_format($preco_tabela_fipe, 2, ',', '.') }}</div>
+                            <div class="text-sm font-semibold text-text-primary tabular-nums">R$ {{ number_format($precoTabelaFipeNum, 2, ',', '.') }}</div>
                         </div>
-                        @if ($preco_compra)
-                            @php $diffCompra = (($preco_compra - $preco_tabela_fipe) / $preco_tabela_fipe) * 100; @endphp
+                        @if ($precoCompraNum)
+                            @php $diffCompra = (($precoCompraNum - $precoTabelaFipeNum) / $precoTabelaFipeNum) * 100; @endphp
                             <div>
                                 <div class="text-xs text-text-secondary mb-0.5">Compra vs. FIPE</div>
                                 <div class="text-sm font-semibold tabular-nums {{ $diffCompra <= 0 ? 'text-success' : 'text-warning' }}">
@@ -302,8 +308,8 @@
                                 </div>
                             </div>
                         @endif
-                        @if ($preco_venda)
-                            @php $diffVenda = (($preco_venda - $preco_tabela_fipe) / $preco_tabela_fipe) * 100; @endphp
+                        @if ($precoVendaNumFipe)
+                            @php $diffVenda = (($precoVendaNumFipe - $precoTabelaFipeNum) / $precoTabelaFipeNum) * 100; @endphp
                             <div>
                                 <div class="text-xs text-text-secondary mb-0.5">Venda vs. FIPE</div>
                                 <div class="text-sm font-semibold tabular-nums {{ $diffVenda >= 0 ? 'text-success' : 'text-error' }}">
@@ -333,7 +339,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-text-secondary mb-1">Débitos (R$)</label>
-                    <input type="number" step="0.01" wire:model="debitos" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
+                    <input type="text" inputmode="decimal" wire:model="debitos" class="w-full rounded-control border-border bg-white text-ink text-sm tabular-nums focus:border-primary focus:ring-primary">
                 </div>
             </div>
             <div class="flex flex-wrap gap-4">
@@ -470,7 +476,7 @@
                     @endforeach
                 </select>
                 <div class="flex gap-2">
-                    <input type="number" step="0.01" min="0" wire:model="custoValor" placeholder="Valor (R$)"
+                    <input type="text" inputmode="decimal" wire:model="custoValor" placeholder="Valor (R$)"
                            class="w-full rounded-control border-border bg-white text-ink text-sm focus:border-primary focus:ring-primary tabular-nums">
                     <button type="submit" class="shrink-0 px-4 py-2 rounded-control bg-surface border border-border text-sm font-medium text-text-primary hover:bg-primary-soft hover:text-ink">
                         Adicionar

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Veiculos;
 
+use App\Livewire\Concerns\ParseValorBr;
 use App\Models\Filial;
 use App\Models\Fornecedor;
 use App\Models\Veiculo;
@@ -16,6 +17,8 @@ use Livewire\Component;
 
 class Form extends Component
 {
+    use ParseValorBr;
+
     public ?Veiculo $veiculo = null;
 
     public string $placaConsulta = '';
@@ -71,22 +74,29 @@ class Form extends Component
 
     public ?string $consignado_comissao_tipo = null;
 
-    public ?float $consignado_comissao_valor = null;
+    /**
+     * Sem tipo de proposito nos campos de valor em reais abaixo: um tipo
+     * float faz o Livewire converter o texto digitado pra float antes do
+     * parseValorBr() rodar, fazendo "60.000" (ponto de milhar) virar 60.0
+     * em vez de 60000.0 (ver ParseValorBr e o mesmo bug corrigido em
+     * Vendas\Nova).
+     */
+    public $consignado_comissao_valor = null;
 
     /** Campos só de exibição - espelham consignado_comissao_valor/tipo, sempre sincronizados a partir do valor mínimo combinado com o dono (ou do percentual). */
-    public ?float $consignado_valor_minimo = null;
+    public $consignado_valor_minimo = null;
 
-    public ?float $consignado_comissao_pct = null;
+    public $consignado_comissao_pct = null;
 
-    public ?float $preco_compra = null;
+    public $preco_compra = null;
 
-    public ?float $preco_tabela_fipe = null;
+    public $preco_tabela_fipe = null;
 
-    public ?float $preco_anuncio = null;
+    public $preco_anuncio = null;
 
-    public ?float $preco_venda = null;
+    public $preco_venda = null;
 
-    public ?float $preco_minimo = null;
+    public $preco_minimo = null;
 
     public ?string $situacao_documental = '';
 
@@ -98,7 +108,7 @@ class Form extends Component
 
     public bool $gravame = false;
 
-    public ?float $debitos = null;
+    public $debitos = null;
 
     public bool $ipva_pago = false;
 
@@ -127,7 +137,7 @@ class Form extends Component
 
     public string $custoDescricao = '';
 
-    public ?float $custoValor = null;
+    public $custoValor = null;
 
     public ?int $custoCategoriaId = null;
 
@@ -157,47 +167,61 @@ class Form extends Component
             return;
         }
 
+        $comissaoValor = $this->parseValorBr($this->consignado_comissao_valor) ?? 0;
+        $precoVenda = $this->parseValorBr($this->preco_venda);
+
         if ($this->consignado_comissao_tipo === 'percentual') {
-            $this->consignado_comissao_pct = $this->consignado_comissao_valor;
-            $this->consignado_valor_minimo = $this->preco_venda
-                ? round($this->preco_venda * (1 - $this->consignado_comissao_valor / 100), 2)
+            $this->consignado_comissao_pct = $comissaoValor;
+            $this->consignado_valor_minimo = $precoVenda
+                ? round($precoVenda * (1 - $comissaoValor / 100), 2)
                 : null;
         } else {
-            $this->consignado_valor_minimo = $this->preco_venda
-                ? round($this->preco_venda - $this->consignado_comissao_valor, 2)
+            $this->consignado_valor_minimo = $precoVenda
+                ? round($precoVenda - $comissaoValor, 2)
                 : null;
-            $this->consignado_comissao_pct = $this->preco_venda
-                ? round(($this->consignado_comissao_valor / $this->preco_venda) * 100, 2)
+            $this->consignado_comissao_pct = $precoVenda
+                ? round(($comissaoValor / $precoVenda) * 100, 2)
                 : null;
         }
     }
 
     /** Valor mínimo que o dono do veículo quer receber - a comissão da loja (R$) é o que sobra do preço de venda depois de descontar esse valor. */
-    public function updatedConsignadoValorMinimo(?float $valor): void
+    public function updatedConsignadoValorMinimo($valor): void
     {
         $this->consignado_comissao_tipo = 'fixa';
 
-        if ($valor !== null && $this->preco_venda) {
-            $this->consignado_comissao_valor = round($this->preco_venda - $valor, 2);
-            $this->consignado_comissao_pct = round(($this->consignado_comissao_valor / $this->preco_venda) * 100, 2);
+        $valor = $this->parseValorBr($valor);
+        $precoVenda = $this->parseValorBr($this->preco_venda);
+
+        if ($valor !== null && $precoVenda) {
+            $this->consignado_comissao_valor = round($precoVenda - $valor, 2);
+            $this->consignado_comissao_pct = round(($this->consignado_comissao_valor / $precoVenda) * 100, 2);
         } else {
             $this->consignado_comissao_valor = null;
             $this->consignado_comissao_pct = null;
         }
     }
 
-    public function updatedConsignadoComissaoPct(?float $valor): void
+    public function updatedConsignadoComissaoPct($valor): void
     {
         $this->consignado_comissao_tipo = 'percentual';
+        $valor = $this->parseValorBr($valor);
+        $precoVenda = $this->parseValorBr($this->preco_venda);
         $this->consignado_comissao_valor = $valor;
-        $this->consignado_valor_minimo = ($valor !== null && $this->preco_venda)
-            ? round($this->preco_venda * (1 - $valor / 100), 2)
+        $this->consignado_valor_minimo = ($valor !== null && $precoVenda)
+            ? round($precoVenda * (1 - $valor / 100), 2)
             : null;
     }
 
     public function updatedPrecoVenda(): void
     {
         $this->sincronizarComissaoConsignado();
+    }
+
+    /** Wrapper publico do parseValorBr (privado na trait) pra poder ser chamado da view, nos previews que fazem conta com os campos de valor ainda nao normalizados (antes do salvar). */
+    public function valorBr($valor): ?float
+    {
+        return $this->parseValorBr($valor);
     }
 
     protected function rules(): array
@@ -375,6 +399,8 @@ class Form extends Component
             return;
         }
 
+        $this->custoValor = $this->parseValorBr($this->custoValor);
+
         $this->validate([
             'custoDescricao' => 'required|string|max:150',
             'custoValor' => 'required|numeric|min:0.01',
@@ -403,6 +429,14 @@ class Form extends Component
     public function salvar()
     {
         $this->authorize($this->veiculo ? 'veiculos.editar' : 'veiculos.criar');
+
+        $this->preco_compra = $this->parseValorBr($this->preco_compra);
+        $this->preco_tabela_fipe = $this->parseValorBr($this->preco_tabela_fipe);
+        $this->preco_anuncio = $this->parseValorBr($this->preco_anuncio);
+        $this->preco_venda = $this->parseValorBr($this->preco_venda);
+        $this->preco_minimo = $this->parseValorBr($this->preco_minimo);
+        $this->debitos = $this->parseValorBr($this->debitos);
+        $this->consignado_comissao_valor = $this->parseValorBr($this->consignado_comissao_valor);
 
         $dados = $this->validate();
 
