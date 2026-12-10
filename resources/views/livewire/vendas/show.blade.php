@@ -66,10 +66,21 @@
                     <div class="font-medium text-error tabular-nums">- R$ {{ number_format($venda->desconto, 2, ',', '.') }}</div>
                 </div>
             @endif
-            <div>
-                <div class="text-text-secondary text-xs mb-0.5">Preço de compra</div>
-                <div class="font-medium text-text-primary tabular-nums">R$ {{ number_format($venda->veiculo?->preco_compra ?? 0, 2, ',', '.') }}</div>
-            </div>
+            @unless ($venda->veiculo?->tipo_propriedade === 'consignado')
+                <div>
+                    <div class="text-text-secondary text-xs mb-0.5">Preço de compra</div>
+                    <div class="font-medium text-text-primary tabular-nums">R$ {{ number_format($venda->veiculo?->preco_compra ?? 0, 2, ',', '.') }}</div>
+                </div>
+            @else
+                <div>
+                    <div class="text-text-secondary text-xs mb-0.5">Comissão da revenda (consignado)</div>
+                    <div class="font-medium text-text-primary tabular-nums">R$ {{ number_format($venda->veiculo->comissaoConsignado((float) $venda->preco_venda), 2, ',', '.') }}</div>
+                </div>
+                <div>
+                    <div class="text-text-secondary text-xs mb-0.5">Repasse ao proprietário</div>
+                    <div class="font-medium text-text-primary tabular-nums">R$ {{ number_format($venda->veiculo->repasseConsignado((float) $venda->preco_venda), 2, ',', '.') }}</div>
+                </div>
+            @endunless
             <div>
                 <div class="text-text-secondary text-xs mb-0.5">Custos do veículo</div>
                 <div class="font-medium text-text-primary tabular-nums">R$ {{ number_format($venda->veiculo?->custos->sum('valor') ?? 0, 2, ',', '.') }}</div>
