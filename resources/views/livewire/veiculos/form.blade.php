@@ -286,6 +286,13 @@
                 @endif
             </div>
 
+            @if ($this->alertaDiscrepanciaPrecos())
+                <div class="mt-4 flex items-start gap-2 px-4 py-3 rounded-control bg-warning/10 text-warning text-sm border border-warning/20">
+                    <x-heroicon-o-exclamation-triangle class="w-5 h-5 shrink-0 mt-0.5" />
+                    <span>{{ $this->alertaDiscrepanciaPrecos() }}</span>
+                </div>
+            @endif
+
             @php
                 $precoTabelaFipeNum = $this->valorBr($preco_tabela_fipe);
                 $precoCompraNum = $this->valorBr($preco_compra);

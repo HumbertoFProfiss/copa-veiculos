@@ -37,3 +37,25 @@ it('salva o preco de compra corretamente quando digitado com ponto de milhar', f
 
     $veiculo->delete();
 });
+
+it('avisa quando o valor de compra fica bem menor que o valor de venda (sinal de erro de digitacao)', function () {
+    $empresa = Empresa::first();
+    app()->instance('tenant', $empresa);
+    $user = usuarioProprietario($empresa);
+
+    Livewire::actingAs($user)->test(Form::class)
+        ->set('preco_compra', '6')
+        ->set('preco_venda', '65.800')
+        ->assertSee('Valor de compra (R$ 6,00) parece muito diferente do valor de venda (R$ 65.800,00)');
+});
+
+it('nao avisa quando compra e venda estao numa proporcao normal', function () {
+    $empresa = Empresa::first();
+    app()->instance('tenant', $empresa);
+    $user = usuarioProprietario($empresa);
+
+    Livewire::actingAs($user)->test(Form::class)
+        ->set('preco_compra', '50.000')
+        ->set('preco_venda', '65.800')
+        ->assertDontSee('parece muito diferente');
+});

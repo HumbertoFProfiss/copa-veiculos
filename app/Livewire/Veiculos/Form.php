@@ -224,6 +224,33 @@ class Form extends Component
         return $this->parseValorBr($valor);
     }
 
+    /**
+     * Aviso de "isso parece um erro de digitacao" - compra muito menor que
+     * venda (ex: compra = R$6 e venda = R$60.000) quase sempre e zero
+     * faltando ou sobrando, nao um negocio real. Nao bloqueia o salvar, so
+     * avisa - carro comprado muito barato (leilao, sucata) e um caso real
+     * que pode legitimamente cair fora dessa faixa.
+     */
+    public function alertaDiscrepanciaPrecos(): ?string
+    {
+        $compra = $this->parseValorBr($this->preco_compra);
+        $venda = $this->parseValorBr($this->preco_venda);
+
+        if (! $compra || ! $venda) {
+            return null;
+        }
+
+        if ($compra < $venda * 0.05 || $compra > $venda * 3) {
+            return sprintf(
+                'Valor de compra (R$ %s) parece muito diferente do valor de venda (R$ %s) — confira se não faltou ou sobrou um zero.',
+                number_format($compra, 2, ',', '.'),
+                number_format($venda, 2, ',', '.'),
+            );
+        }
+
+        return null;
+    }
+
     protected function rules(): array
     {
         return [
